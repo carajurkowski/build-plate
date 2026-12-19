@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Build Plate (demo)</title>
+<style>
+:root {
+  --paper: #f3eee3; --raised: #fbf8f1; --ink: #2b2420; --soft: #6b6052;
+  --brick: #b6483a; --moss: #4f6e4b; --gold: #b07f2a; --clay: #93785d; --line: #dcd0ba;
+  --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #1d1916; --raised: #27221e; --ink: #efe8dc; --soft: #b3a796; --line: #3d352e;
+          --brick: #e07a6b; --moss: #8db487; --gold: #d9ab55; --clay: #c3a587; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--sans); }
+.wrap { max-width: 880px; margin: 0 auto; padding: 40px 20px 80px; display: grid; gap: 28px; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--soft); }
+h1 { margin: 4px 0 6px; font-size: 2.4rem; letter-spacing: -0.02em; }
+h2 { margin: 0; font-size: 1.15rem; display: flex; align-items: center; gap: 10px; }
+h2 .count { font-family: var(--mono); font-size: 0.8rem; color: var(--soft); font-weight: 500; }
+.lede { color: var(--soft); margin: 0; }
+.demo-badge { display: inline-block; margin-top: 10px; font-size: 0.8rem; border: 1px solid var(--line); background: var(--raised); padding: 4px 10px; border-radius: 999px; color: var(--soft); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--brick); outline-offset: 2px; }
+
+.focus { background: var(--ink); color: var(--paper); border-radius: 14px; padding: 18px 20px; display: grid; gap: 4px; }
+.focus .eyebrow { color: inherit; opacity: 0.7; }
+.focus strong { font-size: 1.2rem; }
+
+.section { display: grid; gap: 12px; }
+.list { display: grid; gap: 12px; }
+.proj { background: var(--raised); border: 1px solid var(--line); border-left: 6px solid var(--c); border-radius: 12px; padding: 16px 18px; display: grid; gap: 8px; }
+.proj[data-status="moving"] { --c: var(--moss); }
+.proj[data-status="waiting"] { --c: var(--gold); }
+.proj[data-status="stuck"] { --c: var(--brick); }
+.proj[data-status="parked"] { --c: var(--clay); }
+.proj-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.proj-title { font-weight: 700; font-size: 1.1rem; }
+.status { font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--c); color: var(--c); }
+.note { color: var(--soft); margin: 0; }
+.next { display: flex; gap: 8px; align-items: baseline; }
+.next .eyebrow { flex: none; }
+.updated { font-size: 0.8rem; color: var(--soft); }
+.actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn { border: 1px solid var(--line); background: var(--raised); padding: 6px 12px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; }
+.btn:hover { border-color: var(--ink); }
+.btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+.editor { background: var(--raised); border: 1px solid var(--ink); border-radius: 12px; padding: 18px; display: grid; gap: 12px; }
+.grid { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+.field { display: grid; gap: 4px; }
+.field input, .field select, .field textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+.field textarea { min-height: 70px; resize: vertical; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.85rem; color: var(--soft); }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: var(--c); }
+footer { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--soft); font-size: 0.85rem; }
+@media (max-width: 600px) { .grid { grid-template-columns: 1fr; } h1 { font-size: 2rem; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Project dashboard</div>
+    <h1>The Build Plate</h1>
+    <p class="lede">Every project in one place: where it stands, and the one next step. Not a to-do list, just the next domino.</p>
+    <span class="demo-badge">Demo · sample projects only</span>
+  </header>
+
+  <div class="focus" id="focus"></div>
+
+  <div class="legend">
+    <span style="--c:var(--moss)">Moving</span>
+    <span style="--c:var(--gold)">Waiting on someone</span>
+    <span style="--c:var(--brick)">Stuck</span>
+    <span style="--c:var(--clay)">Parked</span>
+  </div>
+
+  <form class="editor" id="editor" hidden>
+    <strong id="ed-title">Add a project</strong>
+    <div class="grid">
+      <div class="field"><label class="eyebrow" for="ed-name">Project</label><input id="ed-name" required autocomplete="off"></div>
+      <div class="field"><label class="eyebrow" for="ed-status">Status</label>
+        <select id="ed-status">
+          <option value="moving">Moving</option><option value="waiting">Waiting on someone</option>
+          <option value="stuck">Stuck</option><option value="parked">Parked</option>
+        </select></div>
+    </div>
+    <div class="field"><label class="eyebrow" for="ed-note">Where it stands</label><textarea id="ed-note"></textarea></div>
+    <div class="field"><label class="eyebrow" for="ed-next">Next step</label><input id="ed-next" autocomplete="off"></div>
+    <div class="actions" style="justify-content:flex-end">
+      <button class="btn" type="button" id="ed-delete" hidden>Delete</button>
+      <button class="btn" type="button" id="ed-cancel">Cancel</button>
+      <button class="btn primary" type="submit">Save</button>
+    </div>
+  </form>
+
+  <section class="section" aria-labelledby="active-h">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <h2 id="active-h">On the plate <span class="count" id="active-count"></span></h2>
+      <button class="btn primary" type="button" id="add-btn">+ Add project</button>
+    </div>
+    <div class="list" id="active"></div>
+  </section>
+
+  <section class="section" aria-labelledby="parked-h">
+    <h2 id="parked-h">Parked <span class="count" id="parked-count"></span></h2>
+    <p class="note">Good ideas that don't need solving today. They wait here so they stop taking up room in your head.</p>
+    <div class="list" id="parked"></div>
+  </section>
+
+  <footer>
+    <span>Saved in this browser only.</span>
+    <button class="btn" type="button" id="reset-btn">Reset sample projects</button>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const LS_KEY = "buildplate_demo_v1";
+  const LABEL = { moving: "Moving", waiting: "Waiting", stuck: "Stuck", parked: "Parked" };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const newId = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const daysAgo = (n) => Date.now() - n * 86400000;
+
+  // All sample projects are made up for this demo.
+  function sample() {
+    return [
+      { name: "Community garden newsletter", status: "moving", note: "Spring issue is drafted. Photos are in.", next: "Proofread the plant swap section", focus: true, updated: daysAgo(0) },
+      { name: "Weekend workshop series", status: "waiting", note: "Three dates proposed to the library.", next: "Hear back on room booking", updated: daysAgo(2) },
+      { name: "Recipe card collection", status: "moving", note: "12 of 20 cards written and tested.", next: "Write card 13: weeknight soup", updated: daysAgo(1) },
+      { name: "Personal website refresh", status: "stuck", note: "Can't decide between two layouts.", next: "Show both to a friend and pick one", updated: daysAgo(6) },
+      { name: "Podcast idea", status: "parked", note: "Interviews with local makers. Fun, but not this season.", next: "Revisit in the spring", updated: daysAgo(20) },
+      { name: "Board game prototype", status: "parked", note: "Rules sketched on index cards.", next: "Play-test once the newsletter ships", updated: daysAgo(35) },
+    ].map((p) => ({ id: newId(), ...p }));
+  }
+
+  let items = [];
+  let editingId = null;
+  function load() {
+    try { items = JSON.parse(localStorage.getItem(LS_KEY)); } catch {}
+    if (!Array.isArray(items)) items = sample();
+    persist();
+  }
+  function persist() { try { localStorage.setItem(LS_KEY, JSON.stringify(items)); } catch {} }
+
+  const ago = (ms) => {
+    const d = Math.floor((Date.now() - ms) / 86400000);
+    return d <= 0 ? "Updated today" : d === 1 ? "Updated yesterday" : `Updated ${d} days ago`;
+  };
+
+  function card(p) {
+    const el = document.createElement("article");
+    el.className = "proj"; el.dataset.status = p.status;
+    el.innerHTML = `
+      <div class="proj-top"><span class="proj-title">${esc(p.name)}</span><span class="status">${LABEL[p.status]}</span></div>
+      ${p.note ? `<p class="note">${esc(p.note)}</p>` : ""}
+      ${p.next ? `<div class="next"><span class="eyebrow">Next</span><span>${esc(p.next)}</span></div>` : ""}
+      <div class="proj-top">
+        <span class="updated">${ago(p.updated)}</span>
+        <span class="actions">
+          ${p.status !== "parked" ? `<button class="btn" data-a="focus">${p.focus ? "★ Today's focus" : "☆ Make today's focus"}</button>` : ""}
+          <button class="btn" data-a="edit">Edit</button>
+        </span>
+      </div>`;
+    el.querySelector("[data-a=edit]").addEventListener("click", () => openEditor(p.id));
+    const f = el.querySelector("[data-a=focus]");
+    if (f) f.addEventListener("click", () => { items.forEach((x) => (x.focus = x.id === p.id)); persist(); render(); });
+    return el;
+  }
+
+  function render() {
+    const order = { stuck: 0, moving: 1, waiting: 2 };
+    const active = items.filter((p) => p.status !== "parked").sort((a, b) => order[a.status] - order[b.status] || b.updated - a.updated);
+    const parked = items.filter((p) => p.status === "parked").sort((a, b) => b.updated - a.updated);
+    $("active").replaceChildren(...active.map(card));
+    $("parked").replaceChildren(...parked.map(card));
+    $("active-count").textContent = active.length;
+    $("parked-count").textContent = parked.length;
+    const f = active.find((p) => p.focus);
+    $("focus").innerHTML = f
+      ? `<span class="eyebrow">Today's focus</span><strong>${esc(f.next || f.name)}</strong><span>${esc(f.name)}</span>`
+      : `<span class="eyebrow">Today's focus</span><strong>Pick one project to move forward today.</strong>`;
+  }
+
+  function openEditor(id) {
+    editingId = id || null;
+    const p = items.find((x) => x.id === id);
+    $("ed-title").textContent = p ? "Edit project" : "Add a project";
+    $("ed-name").value = p ? p.name : "";
+    $("ed-status").value = p ? p.status : "moving";
+    $("ed-note").value = p ? p.note : "";
+    $("ed-next").value = p ? p.next : "";
+    $("ed-delete").hidden = !p;
+    $("editor").hidden = false;
+    $("ed-name").focus();
+  }
+  function closeEditor() { $("editor").hidden = true; editingId = null; }
+
+  $("editor").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const data = { name: $("ed-name").value.trim(), status: $("ed-status").value, note: $("ed-note").value.trim(), next: $("ed-next").value.trim(), updated: Date.now() };
+    if (!data.name) return;
+    const p = items.find((x) => x.id === editingId);
+    if (p) Object.assign(p, data, data.status === "parked" ? { focus: false } : {});
+    else items.push({ id: newId(), focus: false, ...data });
+    persist(); render(); closeEditor();
+  });
+  $("ed-cancel").addEventListener("click", closeEditor);
+  $("ed-delete").addEventListener("click", () => { items = items.filter((x) => x.id !== editingId); persist(); render(); closeEditor(); });
+  $("add-btn").addEventListener("click", () => openEditor(null));
+  $("reset-btn").addEventListener("click", () => { items = sample(); persist(); render(); });
+
+  load();
+  render();
+})();
+</script>
+</body>
+</html>
